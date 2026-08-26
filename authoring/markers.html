@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%8D</text></svg>">
+<title>Markers</title>
+<link rel="stylesheet" href="scrollbar.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100%; background: #14181d; color: #dfe7ea;
+               font-family: ui-monospace, Menlo, monospace; }
+  body { padding: 18px 320px 60px 20px; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 13px; letter-spacing: 3px; opacity: .5; font-weight: 400; }
+  #file { font-size: 11.5px; color: #ffd970; padding: 3px 8px; border-radius: 3px; background: #121a20; }
+  #stat { font-size: 11px; color: #6f8894; }  #play { width: 40px; color: #7ee0a1; }
+
+  button, .btn { font: inherit; font-size: 11px; letter-spacing: 1px; color: #9fb3bd;
+                 background: #121a20; border: 1px solid #1d252c; border-radius: 3px;
+                 padding: 5px 10px; cursor: pointer; }
+  button:hover, .btn:hover { color: #9fd6f0; border-color: #2f4a58; }
+  input { font: inherit; font-size: 11.5px; color: #dfe7ea; background: #0e1418;
+          border: 1px solid #1d252c; border-radius: 3px; padding: 4px 7px; }
+  input:focus { outline: none; border-color: #3f6376; }
+
+  canvas { display: block; width: 100%; border: 1px solid #1d252c; border-radius: 3px;
+           background: #101519; cursor: crosshair; }
+  #over { height: 56px; margin-bottom: 6px; }  #wave { height: 260px; }
+
+  #bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 10px 0 14px; }
+  #clock { font-size: 13px; color: #7ee0a1; min-width: 78px; }
+  #fade { width: 56px; }
+  #range { display: inline-flex; align-items: center; gap: 4px; }
+  #range i { font-style: normal; opacity: .5; }
+  #barA, #barB { width: 52px; }
+  #at, #off { width: 92px; }  #bpm { width: 74px; }  #per { width: 48px; }
+  #where { font-size: 11px; color: #6f97ad; min-width: 96px; }
+  #grid { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: -4px 0 14px;
+          font-size: 11px; color: #6f8894; }
+  #grid label { display: flex; align-items: center; gap: 5px; }
+  select { font: inherit; font-size: 11.5px; color: #dfe7ea; background: #0e1418;
+           border: 1px solid #1d252c; border-radius: 3px; padding: 4px 6px; }
+  .sp { flex: 0 0 12px; }  .grow { flex: 1; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12px; max-width: 700px; }
+  th { text-align: left; font-weight: 400; font-size: 10.5px; letter-spacing: 1.5px;
+       opacity: .4; padding: 0 8px 7px; }
+  td { padding: 3px 8px; border-top: 1px solid #1d252c; }
+  tr.on td { background: #1d2b34; }
+  td.n { color: #6f8894; width: 34px; }  td .t { width: 92px; color: #ffd970; }
+  td .l { width: 100%; }
+  td.a { width: 84px; text-align: right; white-space: nowrap; }
+  td.a button { padding: 3px 7px; }
+  td.a .del { color: #ff5c7a; }  #empty { font-size: 11.5px; color: #55707e; padding: 10px 8px; }
+
+  #bars { display: grid; grid-template-columns: max-content repeat(4, max-content);
+          justify-content: start; gap: 17px 14px; margin-bottom: 18px; }
+  #bars.empty { display: block; font-size: 11.5px; color: #55707e; padding: 8px 0 18px; }
+  .bargroup { position: relative; display: flex; align-items: stretch; gap: 2px; }
+  .beat.inloop { background: #1d1c13; border-color: #4c4326; }
+  .beat.inloop::before { background: #6d5a20; }
+  .beat.loopstart { border-left: 2px solid #ffd970; }
+  .beat.loopend { border-right: 2px solid #ffd970; }
+  .beat u.tag { position: absolute; left: -1px; top: -13px; display: flex; gap: 5px;
+                font-size: 8px; letter-spacing: 1px; white-space: nowrap;
+                text-decoration: none; pointer-events: none; }
+  .beat u.tag .pn { color: #9fd6f0; }
+  .beat u.tag .lm { color: #ffd970; }
+  .bargroup.band { background: rgba(159, 214, 240, .09); border-radius: 3px;
+                   box-shadow: 0 0 0 5px rgba(159, 214, 240, .09); }
+  .beat.looplive { background: #16241b; border-color: #2f6a52; }
+  .beat.looplive::before { background: #2f6a52; }
+  .beat.looplive.loopstart { border-left-color: #7ee0a1; }
+  .beat.looplive.loopend { border-right-color: #7ee0a1; }
+  .beat.looplive u.tag .lm { color: #7ee0a1; }
+  .beat.exithere { box-shadow: 3px 0 0 #ff5c7a; }
+  .beat.exithere::after { content: attr(data-exit); position: absolute; right: -2px; top: -13px;
+                          font-size: 8px; letter-spacing: 1px; color: #ff5c7a; white-space: nowrap; }
+  .beat.entryhere { box-shadow: -3px 0 0 #7ee0a1; }
+  .beat.exithere.entryhere { box-shadow: -3px 0 0 #7ee0a1, 3px 0 0 #ff5c7a; }
+  .beat { position: relative; width: 40px; padding: 4px 3px 6px; text-align: left;
+          display: flex; flex-direction: column; gap: 1px; background: #101519;
+          border: 1px solid #1d252c; border-radius: 3px; cursor: pointer; }
+  .beat.down { border-color: #2f4a58; }
+  .beat::before { content: ''; position: absolute; inset: auto 0 0 0; background: #23495c;
+                  height: calc(2px + var(--heat) * 14px); }
+  .beat:hover { border-color: #3f6376; }
+  .beat.on { border-color: #7ee0a1; background: #16232b; }
+  .beat.on::before { background: #2f6a52; }
+  .beat b, .beat i { position: relative; }
+  .beat b { font-weight: 400; font-size: 10px; color: #8fb4c4; }
+  .beat.down b { color: #cfe3ec; }
+  .beat.on b { color: #7ee0a1; }
+  .beat i { font-style: normal; font-size: 9px; color: #ffd970; min-height: 11px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rename { position: relative; width: 100%; font-size: 9px; padding: 0 1px; }
+
+  #side { position: fixed; top: 16px; right: 16px; width: 274px; z-index: 5;
+          display: flex; flex-direction: column; gap: 6px; padding: 11px 13px 13px;
+          background: #121a20; border: 1px solid #27343e; border-radius: 4px;
+          box-shadow: 0 8px 28px rgba(0, 0, 0, .5);
+          max-height: calc(100vh - 32px); overflow: auto; }
+  #side h2 { font-size: 10px; letter-spacing: 2px; font-weight: 400; color: #55707e; margin-top: 3px; }
+  #side .pair { display: flex; gap: 6px; }
+  #side .pair button { flex: 1; }
+  #nextChain { color: #ffd970; }
+  #chainNow { font-size: 11px; color: #7ee0a1; }
+  #parts { display: flex; flex-direction: column; gap: 3px; }
+  #parts.empty { font-size: 11px; color: #55707e; }
+  #parts label { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #9fb3bd;
+                 cursor: pointer; }
+  #parts label:hover { color: #cfe3ec; }
+  .beat.skipped { opacity: .3; }
+  #nosec { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #6f8894; }
+  #chainBad:not(:empty) { font-style: normal; font-size: 10.5px; color: #ff5c7a; }
+  #sections { width: 100%; min-height: 96px; resize: vertical;
+              font: inherit; font-size: 11.5px; line-height: 1.6; color: #dfe7ea;
+              background: #0e1418; border: 1px solid #1d252c; border-radius: 3px; padding: 6px 8px; }
+  #sections:focus { outline: none; border-color: #3f6376; }
+
+  #hint { margin-top: 16px; font-size: 11px; color: #55707e; line-height: 1.7; }
+  #hint b { color: #7d97a4; font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MARKERS</h1>
+  <label class="btn">open wav<input id="pick" type="file" accept="audio/*" hidden></label>
+  <span id="file">no file</span>
+  <span id="stat"></span>
+</header>
+
+<canvas id="over"></canvas>
+<canvas id="wave"></canvas>
+
+<div id="bar">
+  <button id="play">&#9654;</button>
+  <span id="clock">0:00.000</span>
+  <span id="where"></span>
+  <button id="add">+ marker</button>
+  <input id="at" placeholder="1:23.400">
+  <button id="addAt">add at</button>
+  <span class="sp"></span>
+  <button id="zin">zoom +</button>
+  <button id="zout">zoom &minus;</button>
+  <button id="zfit">fit</button>
+  <span class="grow"></span>
+  <button id="copy">copy json</button>
+  <button id="exp">export</button>
+  <label class="btn">import<input id="imp" type="file" accept=".json,application/json" hidden></label>
+  <button id="clr">clear</button>
+</div>
+
+<div id="grid">
+  <span>GRID</span>
+  <input id="bpm" placeholder="bpm">
+  <input id="off" placeholder="offset">
+  <span id="nudge"><button data-ms="-10">&minus;10</button><button data-ms="-1">&minus;1</button><button
+    data-ms="1">+1</button><button data-ms="10">+10</button></span>
+  <input id="per" type="number" min="1" max="16" value="4" title="beats per bar">
+  <select id="div">
+    <option value="4">bar</option>
+    <option value="1" selected>beat</option>
+    <option value="0.5">1/2</option>
+    <option value="0.25">1/4</option>
+  </select>
+  <select id="loop">
+    <option value="off" selected>no loop</option>
+    <option value="hard">loop</option>
+    <option value="fade">loop + fade</option>
+    <option value="head">loop + head blend</option>
+    <option value="tail">loop + tail blend</option>
+    <option value="both">loop + blend both</option>
+  </select>
+  <input id="fade" type="number" min="0" max="4000" step="10" value="40"
+    title="fade length in ms — for blend, 750 = one beat, 1500 = two beats">
+  <label><input id="metro" type="checkbox"> metronome</label>
+  <label><input id="show" type="checkbox" checked> draw</label>
+  <button id="fill">fill markers</button>
+  <button id="snap">snap to grid</button>
+</div>
+
+<aside id="side">
+  <h2>LOOP SECTIONS</h2>
+  <textarea id="sections" spellcheck="false"
+    placeholder="[25-28: blend]&#10;[30-31: head]&#10;[40-44: tail]"></textarea>
+  <h2>PARTS DONE</h2>
+  <div id="parts" class="empty">no parts</div>
+  <label id="nosec"><input id="nosections" type="checkbox"> disable sections</label>
+  <em id="chainBad"></em>
+  <div class="pair">
+    <button id="runChain">play</button>
+    <button id="nextChain">next &#9654;&#9654;</button>
+  </div>
+  <span id="chainNow">idle</span>
+  <h2>BAR RANGE</h2>
+  <div class="pair">
+    <span id="range">bars <input id="barA" type="number" min="1" value="1"><i>&ndash;</i><input
+      id="barB" type="number" min="1" value="2"></span>
+    <button id="playRange">play range</button>
+  </div>
+</aside>
+
+<div id="bars" class="empty">no grid yet</div>
+
+<table>
+  <thead><tr><th>#</th><th>TIME</th><th>LABEL</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div id="empty">no markers yet</div>
+
+<div id="hint">
+  <b>space</b> play/pause &middot; <b>M</b> drop marker at playhead &middot; <b>&larr; &rarr;</b> nudge 1s
+  (shift 0.1s) &middot; <b>del</b> remove selected<br>
+  <b>wheel</b> zoom &middot; <b>shift+wheel</b> pan &middot; <b>drag</b> the waveform to scrub, a marker head to move it
+  &middot; markers autosave per file<br>
+  grid: this page opens on the known grid for this track &mdash; <b>80 bpm</b>, first kick at
+  <b>0:14.925</b>, 4 beats to the bar (3.000s). Edit the fields to change it; they persist per file<br>
+  beats: every beat in the track is listed below, numbered start to finish and grouped into
+  bars &mdash; <b>click</b> one to play it, <b>double-click</b> to name it, <b>loop</b> to repeat it (<b>loop + fade</b> eases each pass in and out; <b>loop + blend</b> crossfades the run-out
+  into the next bar against the lead-in from the previous one, so the looped bar itself is never
+  faded &mdash; set the ms to a musical length, 750 = one beat).
+  <b>head blend</b> borrows from the bar before, so the loop's downbeat stays clean and its last
+  beat crossfades out, reaching silence exactly on the loop end &mdash; use it to keep anything in
+  the final milliseconds from being heard. <b>tail blend</b> is the mirror, borrowing from the bar
+  after: last beat clean, downbeat crossfaded in. <b>blend both</b> splits the crossfade across the
+  loop point)
+  &mdash; <b>bars A&ndash;B</b> plays that span as one block, honouring the loop mode
+  &mdash; <b>fill markers</b> lays the whole grid down, <b>snap to grid</b> pulls existing markers onto it<br>
+  bars: <b>click</b> a bar button to hear that bar, or the <b>1&ndash;4</b> button at the head of
+  a row to hear those four &mdash; both follow the loop mode. <b>Shift-click</b> any beat, bar or
+  row to play on from there through the rest of the track<br>
+  sections: one per line as <b>[25-28: blend]</b> &mdash; modes are <b>blend</b>, <b>head</b>,
+  <b>tail</b>, <b>fade</b>, <b>hard</b> (<b>head-blend</b> / <b>tail-blend</b> also work). A third
+  field sets that section's own crossfade in ms &mdash; <b>[2-3:tail-blend:40]</b>,
+  <b>44-55:head-blend:500</b> &mdash; otherwise the ms box applies. Points and ranges can name a beat: <b>98.3</b> is bar 98
+  beat 3, so <b>[98.3-102: head]</b> or <b>98.3:exit</b> both work. <b>8:exit</b> plays bar 8 to its
+  end and then leaves; <b>20:entry</b> lands at the top of bar 20. An exit takes the same shaping as
+  a loop &mdash; <b>19:exit:head-blend</b>, <b>98.3:exit:tail-blend:250</b>, <b>44:exit:hard</b>
+  &mdash; which sets how the jump crossfades into wherever it lands. The beat just after a loop is always an entry;
+  a loop's own start is not, so write <b>13:entry</b> if you want to be able to land on one. <b>play</b> runs the track from the playhead; on reaching a
+  section it loops there until you press <b>next</b>, which lets the current pass finish, carries on,
+  and at the first exit ahead skips to the nearest entry after it<br>
+  align: the <b>&minus;10 &minus;1 +1 +10</b> buttons, or <b>[</b> and <b>]</b> (shift = 10ms),
+  slide the grid in milliseconds against the audio<br>
+</div>
+
+<script type="module">
+  import { init } from './markers.js';
+  init();
+</script>
+</body>
+</html>
